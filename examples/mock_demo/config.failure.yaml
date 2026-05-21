@@ -1,0 +1,27 @@
+run:
+  workflow: mock_acceptance_failure
+  mode: mock
+  log_level: INFO
+  output_dir: ./runs
+  retry:
+    max_attempts: 2
+    backoff_seconds: 2
+  artifacts:
+    save_intermediate: true
+    save_final_only: false
+
+task:
+  input:
+    path: ./examples/mock_demo/mock_input.txt
+  output:
+    name: mock-failure
+
+provider_refs:
+  orchestrator: mock_provider
+
+providers:
+  mock_provider:
+    type: openai_compatible
+    model: mock-model
+    base_url_env: MOCK_API_BASE
+    api_key_env: MOCK_API_KEY

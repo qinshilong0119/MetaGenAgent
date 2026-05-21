@@ -1,0 +1,2 @@
+"""Example workflows for MetaGen."""
+

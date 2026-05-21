@@ -1,0 +1,547 @@
+cst.eda package
+Submodules
+cst.eda.pcb_api
+import_pcb(pcb, cst_project, ldb_name='pcb.ldb')
+Save PCB design (including PCB simulation settings) to a file. Create 3D intermediate files to be used in CST 3D Modeler.
+
+Parameters:	
+pcb – The PCB
+cst_project – The CST Project
+ldb_name – Name of the .ldb file to be stored in the cst project
+problem_type – one of “HF”==”High Frequency”, “LF”==”Low Frequency”, “Th”==”Thermal”
+Returns:	
+None
+
+class Component
+Access to PCB placed components
+
+is_mounted
+Places/unplaces component.
+
+name
+The name/refdes of the component.
+
+outline
+The list of (x, y)-pairs describing the outline polygon.
+
+partname
+The partname associated with the component (if any).
+
+pin(name: str) → pcb.Pin
+Returns the component Pin with the given name. Raises an exception when the pin does not exist.
+
+pins
+The list of all component pins (Pin).
+
+position
+The (x, y)-postion of the component.
+
+class CurrentPort
+invert_direction
+Specifies whether the potential is fixed (True) or floating(False).
+
+phase
+The phase of the Current in degrees.
+
+value
+The value of the Current Port in Ampere.
+
+class HeatSource
+3D thermal excitations from components
+
+class Layer
+Access to PCB layers.
+
+elevation
+Elevation (bottom side of layer)
+
+is_conductor
+is the present layer a conductor layer?
+
+name
+Layer name
+
+number
+Layer number
+
+thickness
+Layer thickness
+
+class LengthUnit
+Length units
+
+Members:
+
+meter
+
+centimeter
+
+millimeter
+
+micrometer
+
+nanometer
+
+inch
+
+mil
+
+name
+(self: handle) -> str
+
+class Net
+Access to logical nets and their connectivity.
+
+is_selected
+The selection state of the present net
+
+name
+The name of the net
+
+net_type
+The type of net Power/Ground/Signal
+
+pins
+The list of all pins belonging to the present net
+
+class NetBasedAreaSelection
+Data structure for specifying automatic area restriction based on nets
+
+distance
+Specifies the inclusion distance around the given nets by which the area selection is enlarged.
+
+nets
+The nets which should be considered for the net based area selection. Items in the list may be of type str or of type Net
+
+class NetType
+Members:
+
+Power
+
+Ground
+
+Signal
+
+unknown
+
+name
+(self: handle) -> str
+
+class PCB
+Main access point to PCB layout
+
+component(refdes: str) → pcb.Component
+Returns the Component for the component with the given refdes. Raises an exception when the component does not exist.
+
+components
+The list of all components (Component) on the PCB.
+
+static convert_from(cad_file: str, cad_type: str='', ldb_file: str='', log_file: str='') → pcb.PCB
+Converts the given cad_file to a CST Layout Database. Options
+
+Parameters:	
+cad_type – Specify the CAD-type explicitly for the given cad file. Normally the cad type is auto-deduced.
+ldb_file – If specified overrides default location of the generated ldb file. If not specified the .ldb file will be created next to the given cad_file with the same name.
+log_file – If specified overrides default location of the log file. If not specified the log file will be created next to the given cad_file with the same name.
+convert_to_dar(arg0: str) → None
+groups_of_connected_pins() → list
+Computes the geometrical connectivity of all component pins and returns connected groups as a list of lists.
+
+import_to(cst_project, ldb_name='pcb.ldb')
+Save PCB design (including PCB simulation settings) to a file. Create 3D intermediate files to be used in CST 3D Modeler.
+
+Parameters:	
+pcb – The PCB
+cst_project – The CST Project
+ldb_name – Name of the .ldb file to be stored in the cst project
+problem_type – one of “HF”==”High Frequency”, “LF”==”Low Frequency”, “Th”==”Thermal”
+Returns:	
+None
+
+layers
+The list of all layers (Layer).
+
+length_unit
+The LengthUnit associated with this PCB.
+
+load_stackup(filename: str) → None
+Load stackup from file. Supported formats: .ldf.
+
+net(net_name: str) → pcb.Net
+Return the Net for the given net_name. Raises an exception when the net does not exist.
+
+nets
+The list of all nets (Net) of the PCB.
+
+save(filename: str) → None
+Saves the PCB to the file given by filename
+
+save_and_generate3D(targetfile: str, problem_type='High Frequency')
+[do not use directly]
+
+simulation_settings
+The SimulationSettings associated with this PCB.
+
+class PECSheetPort
+impedance
+The intrinsic impedance of the Port in Ohm.
+
+number
+The port number.
+
+reference_nets
+The nets used as a reference for this port. All pins belonging to the reference nets will be shorted to the PEC Sheet.
+
+class Pin
+Access to component pins and their connectivity
+
+component
+The Component to which this pin belongs.
+
+layer
+The layer of the pin.
+
+name
+The pin name.
+
+net
+The Net associated with this pin.
+
+position
+The (x, y)-postion of the pin.
+
+refdes
+The reference designator (refdes) of the component to which this pin belongs.
+
+class PinExcitation
+Base class for 3D excitations at PCB pins.
+
+delete() → None
+Removes the excitation. Afterwards, the object should not be used any longer.
+
+location
+Location of the excitation as tuple (refdes, pin).
+
+class PortConstructionType
+Members:
+
+EDGE_TO_REFERENCE_CONDUCTOR
+
+EDGE_TO_PEC_SHEET
+
+FACE_TO_PEC_SHEET
+
+name
+(self: handle) -> str
+
+class Potential
+is_fixed
+Specifies whether the potential is fixed (True) or floating (False).
+
+phase
+The phase of the Potential in degrees.
+
+value
+The value of the Potential in Volt.
+
+class ProblemType_3D
+Members:
+
+unset
+
+_dev
+
+hf
+
+lf
+
+thermal
+
+name
+(self: handle) -> str
+
+class RLCNode
+class Severity
+Members:
+
+error
+
+warning
+
+info
+
+log
+
+name
+(self: handle) -> str
+
+class SimulationSettings
+Container for 3D simulation settings
+
+all_ports_inplane_new
+(preview) Flag indicating whether all ports will be created as concentric in-plane face ports.
+
+current_port(pin: pcb.Pin, create: bool=True) → pcb.CurrentPort
+Returns the Current Port associated with the given pin. By default it will be createdif it does not exist yet, it will be created, unless the optional flag create is False in which case it will raise an exception.
+
+dominant_nets
+Returns the list of names (str) of currently dominant nets.
+
+edge_to_reference_max_port_length
+The default maximum port length in mm for ports to reference conductor.
+
+edge_to_reference_prefer_vertical
+Prefer vertical ports in the creation of ports to reference conductors.
+
+heat_sources
+Get/set list of heat sources.
+
+net_based_area_selection
+Attribute of type NetBasedAreaSelection to control everything related to net based area selection.
+
+pec_sheet_port(pin: pcb.Pin, create: bool=True) → pcb.PECSheetPort
+Returns the Port associated with the given pin. By default it will be createdif it does not exist yet, it will be created, unless the optional flag create is False in which case it will raise an exception.
+
+port_construction_type
+This options allows to set the port construction type (PortConstructionType).This option must be set after all ports have been defined.
+
+potential(pin: pcb.Pin, create: bool=True) → pcb.Potential
+Returns the Potential associated with the given pin. By default it will be createdif it does not exist yet, it will be created, unless the optional flag create is False in which case it will raise an exception.
+
+problem_type_3d
+Target 3d problem type.
+
+report_items
+return python representation of report items
+
+restrict_to_selected_area
+Flag indicating that the 3D-model generated will be restricted to the selected area.
+
+restrict_to_selected_layers
+Determines if only selected layers will be imported (selection list is ‘selected_layers’)
+
+restrict_to_selected_nets
+Flag indicating that the 3D-model generated will be restricted to the selected nets.
+
+rlc_node(pin: pcb.Pin, create: bool=True) → pcb.RLCNode
+Returns the RLC Node associated with the given pin. By default it will be createdif it does not exist yet, it will be created, unless the optional flag create is False in which case it will raise an exception.
+
+save(filename: str) → None
+Saves the Simulation Settings to the file given by filename.
+
+select_all_nets(arg0: bool) → None
+Selects all nets for 3D-model generation.
+
+select_nets(nets: list, select: bool) → None
+For the given nets, sets the selection state to select. The list may be either a list of net names (str) or a list of Net objects.
+
+select_rectangular_area(arg0: float, arg1: float, arg2: float, arg3: float) → None
+Creates a selection rectangle within the specified limits (xmin,xmax, ymin,ymax).
+
+selected_layers
+The list of layers (by names) that will be imported, given restrict_to_selected_layers==True.
+
+selected_nets
+Returns the list of names (str) of currently selected nets.
+
+set_dominant_nets(nets: list) → None
+Sets the given nets, to be dominant, i.e. if net overlaps are detected, the dominant nets are used for the naming after uniting. The list may be either a list of net names (str) or a list of Net objects.
+
+unite_overlapping_nets
+Flag indicating to unite the overlapping nets or keep them separated in the 3D-model.
+
+use_pec_sheets_new
+(preview) Flag indicating whether pins will be elevated to PEC sheets.
+
+class Thermal_Model_Simplification_Algorithm
+Members:
+
+detail
+
+compact
+
+simple
+
+name
+(self: handle) -> str
+
+class Thermal_Model_Simplification_Topology
+Members:
+
+automatic
+
+parallel
+
+serial
+
+name
+(self: handle) -> str
+
+class XYPosition
+2D Position
+
+x
+The x coordinate
+
+y
+The y coordinate
+
+biconnected_edges(arg0: list) → dict
+group_connected(arg0: list) → list
+group_connected_uint(arg0: list) → list
+cst.eda.part_library
+to_number(s)
+Convert python value (int, float, str) to a number. Trailing unit prefixes (n,m,k,M,G etc.) are supported, e.g. to_number(“1.2k”)==1200. :param s: Type can be one of int, float, or str. :return: The number (float or int).
+
+class PartLibrary
+A library that can be used to define part models for PCB Studio.
+
+add_RLC(partname: str, type: str, R: float, L: float, C: float) → None
+Creates a standard RLC part of type and values R, L, C
+
+add_RLC_SPICE(partname: str, type: str, filename: str) → None
+Creates a SPICE-based, 2-pin part of type (one of R,L,C)
+
+add_RLC_Touchstone(partname: str, type: str, filename: str) → None
+Creates a Touchstone-based, 2-pin part of type (one of R,L,C)
+
+part_infos() → dict
+save(filename: str) → None
+Saves the PLB to the file given by filename
+
+cst.eda.pcbs.pi_solver_settings_types
+class Choice(choice: str, choices: list)
+class PIPortList
+append(object) → None -- append object to end
+cst.eda.pcbs.pi_solver_settings
+class PISolverSettings
+This class provides access to all the settings of the PI Solver.
+
+adaptive_mesh_refinement
+Adaptive mesh refinement
+
+adaptive_sweep
+Adaptive sweep
+
+adaptive_sweep_max_error
+Maximum error
+
+adaptive_sweep_n_confirmations
+Number of confirmations
+
+adaptive_sweep_n_equidistant_samples_before
+Number of equidistant samples before adaptive sweep
+
+area_restriction_from_power_nets
+Restrict simulation area based on power nets
+
+consider_components
+Consider components
+
+directly_run_simulation
+Directly run simulation
+
+disable_models_where_ports
+Disable models where ports defined (only considered if ‘Run Decap Analysis’ is off)
+
+exclude_solder_mask
+Exclude solder mask
+
+export_touchstone
+Export S-parameters as Touchstone
+
+extrema_contrast
+Extrema contrast
+
+fmax
+Maximum frequency
+
+fmin
+Minimum frequency
+
+frequency_tolerance
+Frequency tolerance
+
+generate_plots
+Generate plots
+
+heal_geometry_problems
+Heal geometry problems
+
+logarithmic_sweep
+Logarithmic sweep
+
+maximum_mesh_step
+Max. mesh step [0=automatic]
+
+mesh_refinement
+Mesh refinement around vias
+
+model_etch_layers_as_2D_sheets
+Model etch layers as 2D sheets
+
+n_drill_segments
+Number of segments for drill representation (round=0)
+
+n_samples
+Number of samples
+
+only_plot_at_extrema
+Only plot at impedance extrema
+
+optimize_decaps
+Run Decap Analysis
+
+port_impedance
+Port impedeance
+
+ports
+The list of excitations for the PI-Solver
+
+replace_ports_by_IO_excitations
+Replace all ports at components with excitations at internal IO devices
+
+restrict_to_excited_nets
+Restrict to excited nets
+
+restrict_to_excited_nets_3D
+Restrict to excited nets
+
+restrict_to_fraction_of_high_current_vias
+Restrict to the fraction of high-current vias (0=auto)
+
+show_eda_import_dialog
+Show eda import dialog
+
+solver_choice
+Solver
+
+suppress_unconnected_pads
+Suppress unconnected mid-layer pads
+
+voltage_reference_conductors
+Reference conductors
+
+voltage_reference_layers
+Reference layers
+
+Examples
+cst.eda.examples.pcb_3d_simulation
+
+End-to-End example - Simulate a PCB in 3D
+using the pcb_api module for
+importing a PCB design into CST format
+defining 3D simulation settings / ports
+using the cst.interface module for
+3D simulation of the PCB in CST Microwave Studio
+using the cst.results for
+S/Y/Z-matrix result extraction
+cst.eda.examples.pcb_studio_simulation
+
+End-to-End example - Simulate a PCB with PCB Studio
+script access to PCB Studio (cst.interface)
+importing a PCB design (using cst.eda.pcb_api)
+setting up the part library (cst.eda.part_library):
+R,L,C: standard + SPICE + Touchstone
+automatic report generation (cst.results)
+Note: Not included yet: manipulate PCB Studio solver settings and run solver

@@ -1,0 +1,265 @@
+cst.interface package
+The cst.interface module offers a general interface to the CST Studio Suite.
+
+Module Contents
+The cst.interface package provides a python interface that allows to control the CST Studio Suite. It is possible to connect to a running DesignEnvironnent (main screen) or start a new one. Once connected the package provides access to CST projects (.cst) which can be opened, closed and saved and provide access to the associated applications (prj.modeler).
+
+class DesignEnvironment(mode=StartMode.New, pid=-1, options=None, gui_linux=None, process_info=None)
+This class provides an interface to the CST Studio Suite main frontend. It allows to connect to, and open new CST Studio Suite instances. Furthermore it allows to open or create .cst projects.
+
+class StartMode
+Members:
+
+New
+
+ExistingOrNew
+
+Existing
+
+name
+(self: handle) -> str
+
+active_project() → object
+Get the currently active project.
+
+close() → None
+Closes the DesignEnvironment.
+
+static connect(pid: int) → object
+Connects to an existing DE with given PID.
+
+static connect_to_any() → object
+Connects to any existing DE, if multiple DEs are open the connection will be built-up to a random open DE. If you want to connect to a specific DE, use the connect() method.
+
+static connect_to_any_or_new() → object
+Connects to any existing DE or opens a new one if none are open.
+
+get_open_project(path: str) → object
+Returns a handle to an already open project with the path given by path. Raises an exception when there is no project found corresponding to the given path.
+
+get_open_projects(re_filter: str='.*') → list
+Returns a list of currently open projects matching the regular expression filter re_filter.
+
+has_active_project() → bool
+Queries whether the DesignEnvironment has an active project.
+
+in_quiet_mode() → bool
+Queries whether message boxes are currently suppressed. Please note: Dialog boxes which require user input cannot be suppressed.
+
+is_connected() → bool
+Returns whether this object is still connected to a live DE.
+
+list_open_projects() → List[str]
+Returns the paths of the currently open projects.
+
+static new(options: object=None, gui_linux: object=None, process_info: DesignEnvironment.ProcessInfo=None) → object
+Opens a new DE and connects to it. A number of command line options may be passed as a list of strings. For a list of available options call the print_command_line_options() method. Use gui_linux to control whether the DE should run with or without a GUI in a Linux environment.
+
+new_cs() → object
+Creates a new CST Cable Studio project and returns an instance of Project pertaining to it.
+
+new_ds() → object
+Creates a new CST Design Studio project and returns an instance of Project pertaining to it.
+
+new_ems() → object
+Creates a new CST EM Studio project and returns an instance of Project pertaining to it.
+
+new_fd3d() → object
+Creates a new Filter Designer 3D project and returns an instance of Project pertaining to it.
+
+new_mps() → object
+Creates a new CST Mphysics Studio project and returns an instance of Project pertaining to it.
+
+new_mws() → object
+Creates a new CST Microwave Studio project and returns an instance of Project pertaining to it.
+
+new_pcbs() → object
+Creates a new CST PCB Studio project and returns an instance of Project pertaining to it.
+
+new_project(project_type: ProjectType) → object
+Opens a new project of given project_type and returns an instance of Project pertaining to it.
+
+new_ps() → object
+Creates a new CST Particle Studio project and returns an instance of Project pertaining to it.
+
+open_project(path: str) → object
+Opens the project given by path in a new tab and returns an instance of Project pertaining to it.
+
+pid() → int
+Return the Process ID (PID) to which this DesignEnvironment is connected.
+
+static print_command_line_options() → None
+Prints the available command line options which can be used with new().
+
+static print_version() → None
+Prints the version string of the current DE.
+
+set_quiet_mode(flag: bool) → None
+When flag is set to True message boxes are suppressed. Please note: Dialog boxes which require user input cannot be suppressed.
+
+static version() → str
+Return the version string of the current DE.
+
+class Project
+Provides an interface to live CST projects. Offers capabilities to save and close projects, but also carries the associated interfaces to various applications.
+
+activate() → None
+Makes this project the currently active project.
+
+close() → None
+Closes the project without saving.
+
+filename() → str
+Returns the current filename of the project.
+
+folder() → str
+Returns the folder pertaining to the project.
+
+modeler
+Gives access to the modeler (Modeler) associated with the project if it exists. Is None when there is no associated modeler.
+
+pcbs
+Gives access to PCBS (cst.interface.pcbs.InterfacePCBS) associated with the project if it exists. Is None when there is no associated PCBS.
+
+project_type() → ProjectType
+Returns the project type of this project.
+
+save(path: str='', include_results: bool=True) → None
+Saves the project to the specified path and optionally includes the results. If no path is given (default) then the current filename will be used.
+
+schematic
+Gives access to the schematic (Schematic) associated with the project if it exists. Is None when there is no associated schematic.
+
+class Modeler
+This class provides an interface to the 3D modeler
+
+abort_solver(timeout: int=None)
+Aborts the currently running (or paused) solver.
+
+add_to_history(header: str, vba_code: str, timeout: int=None)
+AddToHistory creates a new history block in the modeler with the given header-name and executes the vba_code
+
+full_history_rebuild(timeout: int=None)
+Trigger a full rebuild of the modeler history.
+
+get_active_solver_name(timeout: int=None)
+Returns the currently active solver name.
+
+is_solver_running(timeout: int=None)
+Queries whether the solver is currently running.
+
+pause_solver(timeout: int=None)
+Pause the currently running solver.
+
+resume_solver(timeout: int=None)
+Resume the currently paused solver.
+
+run_solver(timeout: int=None)
+Runs the currently selected solver until it finishes and returns whether the solver run was successful.
+
+start_solver(timeout: int=None)
+Starts the currently selected solver asynchronously and gives back control to the calling script. It does not wait for the solver to finish, use in combination with is_solver_running() to query whether the solver is ready.
+
+class Schematic
+This class provides an interface to the schematic
+
+execute_vba_code(vba_code: str, timeout: int=None)
+Executes VBA Code Snippet
+
+class InterfacePCBS
+apply_bck_rules(setting_file: str)
+Applies rule & tagging settins to the project. settings_file - String as a path to the rule settings file
+
+apply_ldf(ldf_file: str)
+Applies ldf-file to the project. Accepts a string as a path to the ldf-file ldf_file - String as a path to the ldf-file
+
+check_layer_stackup()
+Checks the layer stackup. Returns an array of strings describing the problems. In case of no problems - the array is of zero length
+
+fix_layer_stackup()
+Command to auto-fix the layer stackup. Returns an array of strings describing the problems if auto-fix is impossible. In case of success the array is of zero length
+
+get_auto_tagging()
+Returns a dict with the current auto-tagging settings
+
+get_bom()
+Returns a dict with the current Component-to-Partname mapping as a dict {<REFDES>: <PARTNAME|None>, …}. A partname equal to None indicates that no part is currently assigned.
+
+get_part_library(-> plb.PartLibrary)
+Get a copy of the currently loaded PartLibrary in the active PCBS project.
+
+get_pcb(-> pcb.PCB)
+Returns a copy of the currently loaded PCB design in the PCBS project.
+
+get_pi_solver_settings()
+Returns the PI-Solver Settings
+
+import_layout(file: str, cad_type: str, layout: bool=True, stackup: bool=True, comp_to_part_mapping: bool=True, comp_models: bool=True)
+Imports a layout
+
+Parameters:	
+file (str) – String specifying the file to be imported
+cad_type (str) – Specifies the CAD type of the layout to be impoted. Possible types see below
+layout (bool, optional) – Optional parameter specifies whether the layout should be reimported, defaults to True
+stackup (bool, optional) – Optional parameter specifies whether the stackup should be reimported, defaults to True
+comp_to_part_mapping (bool, optional) – Optional parameter specifies whether the component-to-part mapping should be reimported, defaults to True
+comp_models (bool, optional) – Optional parameter specifies whether the component models should be reimported, defaults to True
+Possible cad_types:
+
+‘cadence_alegro’ - Cadence (Allegro/APD/SiP);
+‘mentor_graphics_hyperlynx’ - Mentor Graphics HyperLynx;
+‘odb++’ - ODB++;
+‘ipc_2581’ - IPC-2581;
+‘zuken_cr5000’ - Zuken CR-5000/8000 ASCII;
+‘simlab_pcbmod’ - SimLab PCBMod;
+‘cst_ldb’ - CST Layout Database
+run_auto_tagging(update_diff_pins=False)
+Starts auto-tagging. update_diff_pins - Optional boolean parameter “Update differential pins”. Default value is False
+
+run_bck(rule_parameters=None)
+Starts board checker. rule_parameters - Optional parameter with possible values: “custom” or “signal_spec”. If “rule parameters” is not specified the project’s value is used. Returns number of violations
+
+run_solver(solvername: str)
+Starts the solver with the given name
+
+set_auto_tagging(settings_file: str)
+Loads the specified auto-tagging settings file. settings_file - String as a path to the auto-tagging settings file
+
+set_bom(bom: dict)
+Modifies the Component-to-Partname mapping by means of a dict {<REFDES>: <PARTNAME|None>, …}. A partname equal to None will remove any assigned part.
+
+set_part_library(part_lib: plb.PartLibrary)
+Loads the given PartLibrary into the currently active PCBS project.
+
+set_pcb(pcb: pcb.PCB)
+Loads the given PCB design into the currently active PCBS project.
+
+set_pi_solver_settings(PIsolversettings: cst.eda.pcbs.pi_solver_settings.PISolverSettings)
+Sets the PISolverSettings
+
+show_bck_results()
+Shows violation view, if results are available
+
+running_design_environments() → List[int]
+Returns a list of process IDs (PIDs) of currently running DesignEnvironments
+
+Examples
+Open and close a new DesignEnvironment
+
+The following code block shows how to open and close a DesignEnvironment (DE). The DE will start in quiet/script mode to block any otherwise uncontrollable dialogs from popping up.
+
+>>> from cst.interface import DesignEnvironment
+>>> de = DesignEnvironment.new()
+>>> # perform your operations here
+>>> de.close()
+Open existing project and run solver
+
+This block of code demostrates how to open an existing 3D project an run the selected solver. Use the cst.results module to access the results of the solver run in python.
+
+>>> from cst.interface import DesignEnvironment
+>>> de = DesignEnvironment.new()
+>>> cst_file = r"C:\Path\to\cst_file.cst" # replace with actual path on your machine
+>>> prj = de.open_project(cst_file)
+>>> prj.modeler.run_solver()
+>>> prj.close()
+>>> de.close()

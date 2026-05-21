@@ -1,0 +1,2 @@
+"""MetaGen minimal runtime package."""
+

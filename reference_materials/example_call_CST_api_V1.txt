@@ -1,0 +1,333 @@
+1. Import required libraries and modules
+Import system libraries and paths: `import sys` is used for Python runtime and path operations, and `sys.path.append(cst_lib_path)` adds the CST Python library path so the CST interface can be imported later.
+Data processing and OS helpers: `import pandas as pd` is used for data handling and analysis, and `import os` provides operating-system utilities.
+CST interface: `import cst.interface` imports the API used to interact with CST Studio Suite.
+Example code:
+# Import the CST interface
+import sys
+cst_lib_path = r"d:\\Program Files (x86)\\CST Studio Suite 2022\\AMD64\\python_cst_libraries"
+sys.path.append(cst_lib_path)
+import pandas as pd
+import os
+import cst.interface
+
+2. Initialize the design environment
+Create the CST design environment: `cst = cst.interface.DesignEnvironment()` initializes the CST frontend connection.
+Create a new MWS project: `mws = cst.new_mws()` creates a new Microwave Studio project and saves it to the target path.
+Example code:
+cst = cst.interface.DesignEnvironment()
+mws = cst.new_mws()
+mws.save(tmpPrjFile)
+modeler = mws.modeler
+
+3. Define structural parameters
+Set structure parameters: define geometric parameters such as `p` (period), `h` (height), `ts` (thickness), `h_add` (additional height), and `da` (background spacing).
+Compute grid size: calculate the unit-grid spacing `d` and metal length `l` from the cell count and period.
+Example code:
+# Store structure parameters in CST so they can be edited manually later if needed
+modeler.add_to_history('StoreParameter', 'StoreParameter("p", "%.3f")' % p)
+modeler.add_to_history('StoreParameter', 'StoreParameter("h", "%.3f")' % h)
+modeler.add_to_history('StoreParameter', 'StoreParameter("ts", "%.3f")' % ts)
+modeler.add_to_history('StoreParameter', 'StoreParameter("h_add", "%.3f")' % h_add)
+modeler.add_to_history('StoreParameter', 'StoreParameter("da", "%.3f")' % da)
+modeler.add_to_history('StoreParameter', 'StoreParameter("l", "%.3f")' % l)
+modeler.add_to_history('StoreParameter', 'StoreParameter("d", "%.3f")' % d)
+
+4. Add structural parameters to the CST model
+Store coded pattern parameters: use `modeler.add_to_history` to write the unit-cell code matrix into CST parameters for later adjustment.
+Example code:
+for i in range(num):
+    for j in range(num):
+        modeler.add_to_history('StoreParameter', f'StoreParameter("a_{i+1}_{j+1}", "%d")' % int(code[i][j]))
+
+5. Set global units
+Initialize units: set geometry, frequency, and time units so the project uses a consistent unit system.
+Example code:
+sCommand = ['With Units',
+            '.Geometry "mm"',
+            '.Frequency "GHz"',
+            '.Time "ns"',
+            'End With']
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define units', sCommand)
+
+6. Change the solver type
+Switch the solver to `HF Frequency Domain`, which is suitable for high-frequency electromagnetic simulation.
+Example code:
+# Switch to the frequency-domain solver
+sCommand = ['ChangeSolverType "HF Frequency Domain"']
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('change solver type', sCommand)
+
+7. Set the working frequency range
+Define the simulation frequency range from `freq[0]` to `freq[1]`.
+Example code:
+# Working frequency setup
+sCommand = 'Solver.FrequencyRange "%.1f","%.1f"' % (freq[0], freq[1])
+modeler.add_to_history('define frequency range', sCommand)
+
+8. Define materials
+Material properties: define the dielectric material `Rogers RT5880 (lossy)` with relative permittivity, loss tangent, and related parameters.
+Material appearance: set color and transparency for easier visualization in CST.
+Example code:
+sCommand = [
+    'With Material',
+    '.Reset',
+    '.Name "Rogers RT5880 (lossy)"',
+    '.Folder ""',
+    '.FrqType "all"',
+    '.Type "Normal"',
+    '.SetMaterialUnit "GHz", "mm"',
+    '.Epsilon "2.2"',
+    '.Mu "1.0"',
+    '.Kappa "0.0"',
+    '.TanD "0.0009"',
+    '.TanDFreq "10.0"',
+    '.TanDGiven "True"',
+    '.TanDModel "ConstTanD"',
+    '.KappaM "0.0"',
+    '.TanDM "0.0"',
+    '.TanDMFreq "0.0"',
+    '.TanDMGiven "False"',
+    '.TanDMModel "ConstKappa"',
+    '.DispModelEps "None"',
+    '.DispModelMu "None"',
+    '.DispersiveFittingSchemeEps "General 1st"',
+    '.DispersiveFittingSchemeMu "General 1st"',
+    '.UseGeneralDispersionEps "False"',
+    '.UseGeneralDispersionMu "False"',
+    '.Rho "0.0"',
+    '.ThermalType "Normal"',
+    '.ThermalConductivity "0.20"',
+    '.SetActiveMaterial "all"',
+    '.Colour "0.94", "0.82", "0.76"',
+    '.Wireframe "False"',
+    '.Transparency "0"',
+    '.Create',
+    'End With'
+]
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define material: Rogers RT5880 (lossy)', sCommand)
+
+9. Create the dielectric substrate model
+Create the dielectric board with a `With Brick` command and assign its geometric ranges and material properties.
+Example code:
+# Build the dielectric substrate
+Str_Name = 'sub'
+Str_Component = 'Sub'
+Str_Material = 'Rogers RT5880 (lossy)'
+# This block can be wrapped as a function if desired
+sCommand = ['With Brick',
+            '.Reset',
+            '.Name "%s"' % Str_Name,
+            '.Component "%s"' % Str_Component,
+            '.Material "%s"' % Str_Material,
+            '.Xrange "-p/2","p/2"',
+            '.Yrange "-p/2","p/2"',
+            '.Zrange "h_add/2","h_add/2 + h"',
+            '.Create',
+            'End With']
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define brick:%s:%s' % (Str_Component, Str_Name,), sCommand)
+sCommand = [
+    'With Material',
+    '.Name "%s"' % Str_Material,
+    '.Folder ""',
+    '.Colour "0.94", "0.82", "0.76"',
+    '.Wireframe "False"',
+    '.Reflection "False"',
+    '.Allowoutline "True"',
+    '.Transparentoutline "False"',
+    '.Transparency "40"',
+    '.ChangeColour',
+    'End With'
+]
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define material colour:%s' % Str_Material, sCommand)
+# Zoom to fit the structure, equivalent to pressing Space in CST
+sCommand = 'Plot.ZoomToStructure'
+modeler.add_to_history('ZoomToStructure', sCommand)
+
+10. Create the metal block model
+Create metal blocks with nested loops and place them above the substrate.
+Position metal blocks with `With Transform` commands.
+Example code:
+# Metal blocks
+for i in range(num):
+    for j in range(num):
+        Str_Name = f'a_{i+1}_{j+1}'
+        Str_Component = 'Metal'
+        Str_Material = 'PEC'
+        sCommand = ['With Brick',
+                    '.Reset',
+                    '.Name "%s"' % Str_Name,
+                    '.Component "%s"' % Str_Component,
+                    '.Material "%s"' % Str_Material,
+                    '.Xrange "-l/2","l/2"',
+                    '.Yrange "-l/2 + d*9.5","l/2 + d*9.5"',
+                    '.Zrange "h_add/2 + h","h_add/2 + h + ts"',
+                    '.Create',
+                    'End With']
+        sCommand = line_break.join(sCommand)
+        modeler.add_to_history('define brick:%s:%s' % (Str_Component, Str_Name,), sCommand)
+
+        move_X = f'd*{i + 1 - num / 2 - 0.5}'
+        move_Y = f'd*{j + 1 - num / 2 - 0.5}'
+        move_Z = 0
+        sCommand = ['With Transform',
+                    '.Reset',
+                    f'.Name "{Str_Component}:{Str_Name}"',
+                    f'.Vector "{move_X}", "{move_Y}", "{move_Z}"',
+                    '.UsePickedPoints "False"',
+                    '.InvertPickedPoints "False"',
+                    '.Repetitions "1"',
+                    '.MultipleSelection "False"',
+                    '.Transform "Shape", "Translate"',
+                    'End With']
+        sCommand = line_break.join(sCommand)
+        modeler.add_to_history('transform: %s:%s' % (Str_Component, Str_Name,), sCommand)
+
+11. Merge the model
+Merge adjacent metal blocks with `Solid.Add` to form a continuous metal topology.
+Example code:
+# Merge shapes
+for i in range(num - 1):
+    for j in range(num):
+        Str_Component = 'Metal'
+        name1 = "a_" + str(1) + "_" + str(j+1)
+        name2 = "a_" + str(i + 1 + 1) + "_" + str(j+1)
+        sCommand = [f'Solid.Add "Metal:{name1}", "Metal:{name2}"']
+        sCommand = line_break.join(sCommand)
+        modeler.add_to_history('boolean add shapes: %s:%s, %s:%s' %
+                               (Str_Component, name1, Str_Component, name2,), sCommand)
+for j in range(num - 1):
+    name1 = "a_" + str(1) + "_" + str(1)
+    name2 = "a_" + str(1) + "_" + str(j + 1 + 1)
+    sCommand = [f'Solid.Add "Metal:{name1}", "Metal:{name2}"']
+    sCommand = line_break.join(sCommand)
+    modeler.add_to_history('boolean add shapes: %s:%s, %s:%s' %
+                           (Str_Component, name1, Str_Component, name2,), sCommand)
+
+12. Mirror the model
+Mirror the metal blocks and substrate. In this example, the upper and lower layers of the Huygens element are centrosymmetric.
+Example code:
+# Mirror
+Str_Name = 'a_1_1'
+Str_Component = 'Metal'
+sCommand = ['With Transform',
+                    '.Reset',
+                    f'.Name "{Str_Component}:{Str_Name}"',
+                    '.Origin "Free"',
+                    '.Center "0", "0", "0"',
+                    '.PlaneNormal "0", "0", "-1"',
+                    '.MultipleObjects "True"',
+                    '.GroupObjects "False"',
+                    '.Repetitions "1"',
+                    '.MultipleSelection "False"',
+                    '.Transform "Shape", "Mirror"',
+                    'End With']
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('transform: mirror %s:%s' % (Str_Component, Str_Name,), sCommand)
+Str_Name = 'sub'
+Str_Component = 'Sub'
+sCommand = ['With Transform',
+                    '.Reset',
+                    f'.Name "{Str_Component}:{Str_Name}"',
+                    '.Origin "Free"',
+                    '.Center "0", "0", "0"',
+                    '.PlaneNormal "0", "0", "-1"',
+                    '.MultipleObjects "True"',
+                    '.GroupObjects "False"',
+                    '.Repetitions "1"',
+                    '.MultipleSelection "False"',
+                    '.Transform "Shape", "Mirror"',
+                    'End With']
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('transform: mirror %s:%s' % (Str_Component, Str_Name,), sCommand)
+Str_Name = 'a_1_1_1'
+Str_Component = 'Metal'
+sCommand = ['With Transform',
+                    '.Reset',
+                    f'.Name "{Str_Component}:{Str_Name}"',
+                    '.Origin "Free"',
+                    '.Center "0", "0", "0"',
+                    '.Angle "0", "0", "180"',
+                    '.MultipleObjects "False"',
+                    '.GroupObjects "False"',
+                    '.Repetitions "1"',
+                    '.MultipleSelection "False"',
+                    '.Transform "Shape", "Rotate"',
+                    'End With']
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('transform: rotate %s:%s' % (Str_Component, Str_Name,), sCommand)
+
+13. Set background and boundary conditions
+Background: define the background spacing and type.
+Boundary conditions: define the Floquet ports and periodic boundaries.
+Example code:
+# Background setup
+sCommand = ['With Background',
+            '.ResetBackground',
+            '.XminSpace "0.0"',
+            '.XmaxSpace "0.0"',
+            '.YminSpace "0.0"',
+            '.YmaxSpace "0.0"',
+            '.ZminSpace "da"',
+            '.ZmaxSpace "da"',
+            '.ApplyInAllDirections "False"',
+            '.Type "Normal"',
+            'End With']
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define background', sCommand)
+# Boundary setup
+sCommand = [
+    f'Solver.FrequencyRange "{freq[0]}", "{freq[1]}"'
+]
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define frequency range', sCommand)
+sCommand = [
+    'With FloquetPort',
+    '.Reset',
+    '.SetDialogTheta "0"',
+    '.SetDialogPhi "0"',
+    '.SetPolarizationIndependentOfScanAnglePhi "0.0", "False"',
+    '.SetSortCode "+beta/pw"',
+    '.SetCustomizedListFlag "False"',
+    '.Port "Zmin"',
+    '.SetNumberOfModesConsidered "2"',
+    '.SetDistanceToReferencePlane "-da"',
+    '.SetUseCircularPolarization "False"',
+    '.Port "Zmax"',
+    '.SetNumberOfModesConsidered "2"',
+    '.SetDistanceToReferencePlane "-da"',
+    '.SetUseCircularPolarization "False"',
+    'End With'
+]
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define Floquet port boundaries', sCommand)
+sCommand = [
+    'With Boundary',
+    '.Xmin "unit cell"',
+    '.Xmax "unit cell"',
+    '.Ymin "unit cell"',
+    '.Ymax "unit cell"',
+    '.Zmin "open"',
+    '.Zmax "open"',
+    '.Xsymmetry "none"',
+    '.Ysymmetry "none"',
+    '.Zsymmetry "none"',
+    '.ApplyInAllDirections "False"',
+    '.XPeriodicShift "0.0"',
+    '.YPeriodicShift "0.0"',
+    '.ZPeriodicShift "0.0"',
+    '.PeriodicUseConstantAngles "False"',
+    '.SetPeriodicBoundaryAngles "0.0", "0.0"',
+    '.SetPeriodicBoundaryAnglesDirection "outward"',
+    '.UnitCellFitToBoundingBox "True"',
+    '.UnitCellDs1 "0.0"',
+    '.UnitCellDs2 "0.0"',
+    '.UnitCellAngle "90.0"',
+    'End With'
+]
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define boundaries', sCommand)

@@ -1,0 +1,13 @@
+Title: Mock metasurface unit cell
+
+The unit cell consists of a square copper patch printed on an FR4 substrate.
+Period p = 8 mm.
+Patch size a = 6 mm.
+Substrate thickness h = 1.6 mm.
+Metal thickness t = 0.035 mm.
+Relative permittivity eps_r = 4.3.
+Loss tangent tan_delta = 0.02.
+Frequency range: 8 GHz to 12 GHz.
+Boundary condition: unit cell periodic boundary.
+Excitation: Floquet port.
+

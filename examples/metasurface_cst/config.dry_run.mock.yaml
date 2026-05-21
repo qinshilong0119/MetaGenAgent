@@ -1,0 +1,165 @@
+run:
+  workflow: metasurface_cst
+  mode: dry_run
+  log_level: INFO
+  output_dir: ./runs
+  retry:
+    max_attempts: 2
+    backoff_seconds: 2
+  artifacts:
+    save_intermediate: true
+    save_final_only: false
+
+task:
+  input:
+    path: ./examples/metasurface_cst/mock_input.txt
+  output:
+    name: metasurface-dry-run-mock
+
+provider_refs:
+  orchestrator: mock_orchestrator
+  text_extraction: mock_text_extraction
+  vision: mock_vision
+  validation: mock_validation
+  code_generation: mock_codegen
+
+providers:
+  mock_orchestrator:
+    type: mock
+    model: mock-orchestrator
+    mock_responses: {}
+
+  mock_text_extraction:
+    type: mock
+    model: mock-text
+    mock_responses:
+      text_extraction: |
+        {
+          "unit_cell": {
+            "period_mm": 8.0,
+            "patch_size_mm": 6.0,
+            "substrate_thickness_mm": 1.6,
+            "metal_thickness_mm": 0.035
+          },
+          "materials": {
+            "substrate": {
+              "name": "FR4",
+              "epsilon_r": 4.3,
+              "tan_delta": 0.02
+            },
+            "metal": {
+              "name": "Copper"
+            }
+          },
+          "simulation": {
+            "frequency_range_ghz": [8, 12],
+            "boundary_condition": "unit cell periodic boundary",
+            "excitation": "Floquet port"
+          }
+        }
+      text_re_extraction: |
+        {
+          "unit_cell": {
+            "period_mm": 8.0,
+            "patch_size_mm": 6.0,
+            "substrate_thickness_mm": 1.6,
+            "metal_thickness_mm": 0.035
+          }
+        }
+
+  mock_vision:
+    type: mock
+    model: mock-vision
+    mock_responses:
+      vision_extraction: |
+        {
+          "visual_hint": "not used in txt-only dry_run"
+        }
+      vision_image_scoring: |
+        分数: 8
+        理由: mock image score
+      topology_analysis_vision: |
+        Step 1: Symmetry Analysis
+        Simple square patch with mirror symmetry on both axes.
+        Step 2: Parameter Relationship Audit
+        No exploitable arithmetic relations found among parameters.
+        Step 3: Primitive Count and Inventory
+        Total independent metal regions: 1
+        Step 4: Connectivity Graph
+        Region 1: one Brick primitive
+        Step 5: CST Construction Sequence
+        Create one square patch on one substrate layer.
+
+  mock_validation:
+    type: mock
+    model: mock-validation
+    mock_responses:
+      parameter_validation: |
+        === Parameter Validation Report ===
+        VERDICT: PASS
+
+        Validated parameters:
+        - Period: 8 mm [explicitly provided]
+        - Patch size: 6 mm [explicitly provided]
+        - Substrate thickness: 1.6 mm [explicitly provided]
+        - Metal thickness: 0.035 mm [explicitly provided]
+        - Relative permittivity: 4.3 [reasonable]
+        - Loss tangent: 0.02 [reasonable]
+        - Frequency range: 8-12 GHz [reasonable]
+        - Boundary condition: unit cell periodic boundary [suitable]
+        - Excitation: Floquet port [suitable]
+
+        Missing or problematic parameters:
+        - None
+
+        === Image-Inferred Parameters (Manual Verification Required) ===
+        All parameters were explicitly stated in the source text.
+
+        Additional suggestions:
+        Keep the structure as a simple square patch on a dielectric substrate.
+      topology_analysis_text: |
+        Step 1: Symmetry Analysis
+        The patch is mirror-symmetric along x and y, with no chirality.
+        Step 2: Parameter Relationship Audit
+        No exploitable arithmetic relations found among parameters.
+        Step 3: Primitive Count and Inventory
+        Total independent metal regions: 1
+        Region 1: one square metal patch centered on the substrate.
+        Step 4: Connectivity Graph
+        Region 1: one Brick primitive with no subtraction.
+        Step 5: CST Construction Sequence
+        Create substrate, create one square copper patch, set periodic boundary and Floquet port.
+
+  mock_codegen:
+    type: mock
+    model: mock-codegen
+    mock_responses:
+      code_generation: |
+        ```python
+        import os
+        import sys
+        import cst
+        import cst.interface
+
+        CST_PYLIB = r"D:\\Program Files (x86)\\CST Studio Suite 2022\\AMD64\\python_cst_libraries"
+        if CST_PYLIB not in sys.path:
+            sys.path.insert(0, CST_PYLIB)
+
+        de = cst.interface.DesignEnvironment()
+        mws = de.new_mws()
+        modeler = mws.modeler
+
+        project_dir = os.path.dirname(os.path.abspath(__file__))
+        project_path = os.path.join(project_dir, "metasurface_unitcell.cst")
+        mws.save(project_path)
+
+        modeler.add_to_history("define units", "With Units\\n.Reset\\n.Geometry \\"mm\\"\\n.Frequency \\"GHz\\"\\n.Time \\"ns\\"\\nEnd With")
+        modeler.add_to_history("change solver type", "ChangeSolverType \\"HF Frequency Domain\\"")
+        modeler.add_to_history("define frequency range", "Solver.FrequencyRange \\"8\\", \\"12\\"")
+        modeler.add_to_history("define substrate", "With Brick\\n.Reset\\n.Name \\"substrate\\"\\n.Component \\"component1\\"\\n.Material \\"FR4\\"\\n.Xrange \\"-4\\", \\"4\\"\\n.Yrange \\"-4\\", \\"4\\"\\n.Zrange \\"0\\", \\"1.6\\"\\n.Create\\nEnd With")
+        modeler.add_to_history("define patch", "With Brick\\n.Reset\\n.Name \\"patch\\"\\n.Component \\"component1\\"\\n.Material \\"Copper (annealed)\\"\\n.Xrange \\"-3\\", \\"3\\"\\n.Yrange \\"-3\\", \\"3\\"\\n.Zrange \\"1.6\\", \\"1.635\\"\\n.Create\\nEnd With")
+        modeler.add_to_history("define boundary conditions", "With Boundary\\n.Xmin \\"unit cell\\"\\n.Xmax \\"unit cell\\"\\n.Ymin \\"unit cell\\"\\n.Ymax \\"unit cell\\"\\n.Zmin \\"expanded open\\"\\n.Zmax \\"expanded open\\"\\nEnd With")
+        modeler.add_to_history("define Floquet ports", "With FloquetPort\\n.Reset\\n.SetDialogTheta \\"0\\"\\n.SetDialogPhi \\"0\\"\\n.SetSortCode \\"+beta/pw\\"\\n.Port \\"Zmin\\"\\n.Create\\nEnd With")
+        mws.save(project_path)
+        de.close()
+        ```

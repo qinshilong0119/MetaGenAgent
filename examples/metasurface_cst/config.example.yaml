@@ -1,0 +1,45 @@
+run:
+  workflow: metasurface_cst
+  mode: dry_run
+  log_level: INFO
+  output_dir: ./runs
+  retry:
+    max_attempts: 2
+    backoff_seconds: 2
+  artifacts:
+    save_intermediate: true
+    save_final_only: false
+
+task:
+  input:
+    path: ./examples/input_assets/shizi.pdf
+  output:
+    name: shizi-demo
+
+provider_refs:
+  orchestrator: deepseek_chat
+  text_extraction: deepseek_chat
+  vision: qwen_vision
+  validation: deepseek_chat
+  topology: deepseek_chat
+  code_generation: qwen_codegen
+  code_fix: qwen_codegen
+
+providers:
+  deepseek_chat:
+    type: openai_compatible
+    model: deepseek-v4-pro
+    base_url_env: GPT_API_BASE
+    api_key_env: GPT_API_KEY
+
+  qwen_vision:
+    type: openai_compatible
+    model: qwen3.6-plus
+    base_url_env: GEMINI_API_BASE
+    api_key_env: GEMINI_API_KEY
+
+  qwen_codegen:
+    type: openai_compatible
+    model: qwen3.6-max-preview
+    base_url_env: CLAUDE_API_BASE
+    api_key_env: CLAUDE_API_KEY

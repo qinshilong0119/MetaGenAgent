@@ -1,0 +1,403 @@
+# Import the CST Python interface
+import sys
+import os
+
+# Try several possible CST library path formats
+cst_paths = [
+    r"D:\Program Files (x86)\CST Studio Suite 2022\AMD64\python_cst_libraries",
+    r"D:/Program Files (x86)/CST Studio Suite 2022/AMD64/python_cst_libraries",
+    r"D:\\Program Files (x86)\\CST Studio Suite 2022\\AMD64\\python_cst_libraries"
+]
+
+for path in cst_paths:
+    if os.path.exists(path):
+        sys.path.insert(0, path)  # Insert at the front so this path takes precedence
+        break
+
+# Try importing the CST package
+try:
+    import cst
+    print(f"Successfully imported cst from: {cst.__file__}")
+
+    # Inspect the cst module contents
+    print("\nContents of cst module:")
+    print(dir(cst))
+
+    import cst.interface
+    print("Successfully imported cst.interface")
+except Exception as e:
+    print(f"Import error: {e}")
+
+    # Try an alternative import style
+    try:
+        from cst import interface
+        print("Successfully imported using 'from cst import interface'")
+    except Exception as e2:
+        print(f"Alternative import also failed: {e2}")
+
+# Define the project save path
+project_path = "F:\\CSTProjects\\DoubleLayerMetasurface.cst"
+
+# Create the output directory if needed
+output_folder = os.path.dirname(project_path)
+if not os.path.exists(output_folder):
+    os.makedirs(output_folder)
+
+# Define structural parameters
+p = 12.0  # Unit-cell period (mm)
+h1 = 2.0  # Dielectric substrate thickness (mm)
+t = 0.018  # Metal thickness (mm)
+w = 11.7  # Fixed side length of the lower metal patch (mm)
+wc = 9.6  # Side length of the upper metal patch (mm); can be 9.6, 8.1, 7.3, or 4.6
+freq_center = 10.0  # Center frequency (GHz)
+freq_range = [8.0, 12.0]  # Working frequency range (GHz)
+background_distance = 20.0  # Background spacing (mm)
+
+# Initialize the CST design environment
+print("Initializing the CST design environment...")
+cst = cst.interface.DesignEnvironment()
+mws = cst.new_mws()
+modeler = mws.modeler
+
+# Save the project
+print(f"Saving project to: {project_path}")
+mws.save(project_path)
+
+# Store parameters in the CST project
+print("Storing structural parameters...")
+modeler.add_to_history('StoreParameter', 'StoreParameter "p", "%.3f"' % p)
+modeler.add_to_history('StoreParameter', 'StoreParameter "h1", "%.3f"' % h1)
+modeler.add_to_history('StoreParameter', 'StoreParameter "t", "%.6f"' % t)
+modeler.add_to_history('StoreParameter', 'StoreParameter "w", "%.3f"' % w)
+modeler.add_to_history('StoreParameter', 'StoreParameter "wc", "%.3f"' % wc)
+modeler.add_to_history('StoreParameter', 'StoreParameter "freq_center", "%.1f"' % freq_center)
+modeler.add_to_history('StoreParameter', 'StoreParameter "background_distance", "%.1f"' % background_distance)
+
+line_break = '\n'
+
+# Set global units
+print("Configuring the unit system...")
+sCommand = ['With Units',
+            '.Geometry "mm"',
+            '.Frequency "GHz"',
+            '.Time "ns"',
+            'End With']
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define units', sCommand)
+
+# Set the solver type to the frequency-domain solver
+print("Setting the solver type...")
+sCommand = 'ChangeSolverType "HF Frequency Domain"'
+modeler.add_to_history('change solver type', sCommand)
+
+# Set the working frequency range
+print("Setting the frequency range...")
+sCommand = 'Solver.FrequencyRange "%.1f","%.1f"' % (freq_range[0], freq_range[1])
+modeler.add_to_history('define frequency range', sCommand)
+
+# Define the F4B substrate material
+print("Defining the F4B material...")
+sCommand = [
+    'With Material',
+    '.Reset',
+    '.Name "F4B"',
+    '.Folder ""',
+    '.FrqType "all"',
+    '.Type "Normal"',
+    '.SetMaterialUnit "GHz", "mm"',
+    '.Epsilon "2.2"',
+    '.Mu "1.0"',
+    '.Kappa "0.0"',
+    '.TanD "0.0009"',
+    '.TanDFreq "10.0"',
+    '.TanDGiven "True"',
+    '.TanDModel "ConstTanD"',
+    '.KappaM "0.0"',
+    '.TanDM "0.0"',
+    '.TanDMFreq "0.0"',
+    '.TanDMGiven "False"',
+    '.TanDMModel "ConstKappa"',
+    '.DispModelEps "None"',
+    '.DispModelMu "None"',
+    '.DispersiveFittingSchemeEps "General 1st"',
+    '.DispersiveFittingSchemeMu "General 1st"',
+    '.UseGeneralDispersionEps "False"',
+    '.UseGeneralDispersionMu "False"',
+    '.Rho "0.0"',
+    '.ThermalType "Normal"',
+    '.ThermalConductivity "0.20"',
+    '.SetActiveMaterial "all"',
+    '.Colour "0.6", "0.6", "0.6"',
+    '.Wireframe "False"',
+    '.Transparency "0"',
+    '.Create',
+    'End With'
+]
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define material: F4B', sCommand)
+
+# Define the PEC material for metal layers
+print("Defining the PEC material...")
+sCommand = [
+    'With Material',
+    '.Reset',
+    '.Name "PEC"',
+    '.Folder ""',
+    '.FrqType "all"',
+    '.Type "Normal"',
+    '.SetMaterialUnit "GHz", "mm"',
+    '.Epsilon "1.0"',
+    '.Mu "1.0"',
+    '.Kappa "1e30"',
+    '.TanD "0.0"',
+    '.TanDFreq "0.0"',
+    '.TanDGiven "False"',
+    '.TanDModel "ConstTanD"',
+    '.KappaM "0.0"',
+    '.TanDM "0.0"',
+    '.TanDMFreq "0.0"',
+    '.TanDMGiven "False"',
+    '.TanDMModel "ConstKappa"',
+    '.DispModelEps "None"',
+    '.DispModelMu "None"',
+    '.DispersiveFittingSchemeEps "General 1st"',
+    '.DispersiveFittingSchemeMu "General 1st"',
+    '.UseGeneralDispersionEps "False"',
+    '.UseGeneralDispersionMu "False"',
+    '.Rho "0.0"',
+    '.ThermalType "Normal"',
+    '.ThermalConductivity "0.0"',
+    '.SetActiveMaterial "all"',
+    '.Colour "1.0", "0.65", "0.0"',
+    '.Wireframe "False"',
+    '.Transparency "0"',
+    '.Create',
+    'End With'
+]
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define material: PEC', sCommand)
+
+# Create the dielectric substrate
+print("Creating the dielectric substrate...")
+Str_Name = 'substrate'
+Str_Component = 'Substrate'
+Str_Material = 'F4B'
+sCommand = ['With Brick',
+            '.Reset',
+            '.Name "%s"' % Str_Name,
+            '.Component "%s"' % Str_Component,
+            '.Material "%s"' % Str_Material,
+            '.Xrange "-p/2","p/2"',
+            '.Yrange "-p/2","p/2"',
+            '.Zrange "0","h1"',
+            '.Create',
+            'End With']
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define brick:%s:%s' % (Str_Component, Str_Name), sCommand)
+
+# Create the lower metal layer with fixed size
+print("Creating the lower metal layer...")
+Str_Name = 'lower_metal'
+Str_Component = 'Metal'
+Str_Material = 'PEC'
+sCommand = ['With Brick',
+            '.Reset',
+            '.Name "%s"' % Str_Name,
+            '.Component "%s"' % Str_Component,
+            '.Material "%s"' % Str_Material,
+            '.Xrange "-w/2","w/2"',
+            '.Yrange "-w/2","w/2"',
+            '.Zrange "-t","0"',
+            '.Create',
+            'End With']
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define brick:%s:%s' % (Str_Component, Str_Name), sCommand)
+
+# Create the upper metal layer with variable size
+print("Creating the upper metal layer...")
+Str_Name = 'upper_metal'
+Str_Component = 'Metal'
+Str_Material = 'PEC'
+sCommand = ['With Brick',
+            '.Reset',
+            '.Name "%s"' % Str_Name,
+            '.Component "%s"' % Str_Component,
+            '.Material "%s"' % Str_Material,
+            '.Xrange "-wc/2","wc/2"',
+            '.Yrange "-wc/2","wc/2"',
+            '.Zrange "h1","h1+t"',
+            '.Create',
+            'End With']
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define brick:%s:%s' % (Str_Component, Str_Name), sCommand)
+
+# Zoom to the full structure
+print("Adjusting the view...")
+sCommand = 'Plot.ZoomToStructure'
+modeler.add_to_history('ZoomToStructure', sCommand)
+
+# Set the background
+print("Configuring the background...")
+sCommand = ['With Background',
+            '.ResetBackground',
+            '.XminSpace "0.0"',
+            '.XmaxSpace "0.0"',
+            '.YminSpace "0.0"',
+            '.YmaxSpace "0.0"',
+            '.ZminSpace "background_distance"',
+            '.ZmaxSpace "background_distance"',
+            '.ApplyInAllDirections "False"',
+            '.Type "Normal"',
+            'End With']
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define background', sCommand)
+
+# Set boundary conditions
+print("Configuring boundary conditions...")
+sCommand = [
+    'With Boundary',
+    '.Xmin "unit cell"',
+    '.Xmax "unit cell"',
+    '.Ymin "unit cell"',
+    '.Ymax "unit cell"',
+    '.Zmin "open"',
+    '.Zmax "open"',
+    '.Xsymmetry "none"',
+    '.Ysymmetry "none"',
+    '.Zsymmetry "none"',
+    '.ApplyInAllDirections "False"',
+    '.XPeriodicShift "0.0"',
+    '.YPeriodicShift "0.0"',
+    '.ZPeriodicShift "0.0"',
+    '.PeriodicUseConstantAngles "False"',
+    '.SetPeriodicBoundaryAngles "0.0", "0.0"',
+    '.SetPeriodicBoundaryAnglesDirection "outward"',
+    '.UnitCellFitToBoundingBox "True"',
+    '.UnitCellDs1 "0.0"',
+    '.UnitCellDs2 "0.0"',
+    '.UnitCellAngle "90.0"',
+    'End With'
+]
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define boundaries', sCommand)
+
+# Set Floquet ports
+print("Configuring Floquet ports...")
+sCommand = [
+    'With FloquetPort',
+    '.Reset',
+    '.SetDialogTheta "0"',
+    '.SetDialogPhi "0"',
+    '.SetPolarizationIndependentOfScanAnglePhi "0.0", "False"',
+    '.SetSortCode "+beta/pw"',
+    '.SetCustomizedListFlag "False"',
+    '.Port "Zmin"',
+    '.SetNumberOfModesConsidered "2"',
+    '.SetDistanceToReferencePlane "-background_distance"',
+    '.SetUseCircularPolarization "False"',
+    '.Port "Zmax"',
+    '.SetNumberOfModesConsidered "2"',
+    '.SetDistanceToReferencePlane "-background_distance"',
+    '.SetUseCircularPolarization "False"',
+    'End With'
+]
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define Floquet port boundaries', sCommand)
+
+# Configure solver settings
+print("Configuring solver parameters...")
+sCommand = [
+    'With FDSolver',
+    '.Reset',
+    '.SetMeshType "Hex"',
+    '.AutoNormImpedance "False"',
+    '.NormingImpedance "50"',
+    '.ActivateSensitivityAnalysis "False"',
+    '.UseDistributedComputing "False"',
+    '.UseParallelization "True"',
+    '.MaximumNumberOfCPUDevices "0"',
+    '.MinimumNumberOfCPUDevices "0"',
+    '.SetShield "PEC"',
+    '.SetShieldType "None"',
+    '.StoreResultsInCache "True"',
+    '.UseHelmholtzEquation "True"',
+    '.SetCreateSMatrix "True"',
+    '.SetCreateSMatrixOnly "False"',
+    '.SetSMatrixSamplingRange "False"',
+    '.SetSMatrixSymmetry "False"',
+    '.SetUseFastRCSSweep "False"',
+    '.SweepWeightEvanescent "1.0"',
+    '.SetAccuracyEnhanced "False"',
+    '.SetAccuracyGH "0.0001"',
+    '.SweepConsiderAll "True"',
+    '.SweepError "1e-3"',
+    '.SweepMinimumSamples "3"',
+    '.SweepConsiderAll "False"',
+    '.SweepConsiderProp "False"',
+    '.SweepConsiderEvan "True"',
+    '.SweepMinFreqScale "1.0"',
+    '.SweepWeightEvanescent "1.0"',
+    '.UseDoublePrecision "True"',
+    '.MixedOrderSweep "False"',
+    '.SetUseDoublePrecision "True"',
+    '.SetUseMixedOrder "False"',
+    '.SetPreconditionerAccuracy "0.15"',
+    '.UseIEGroundPlane "False"',
+    '.SetUseIEGroundPlane "False"',
+    '.UseRobustSMatrixSweepMode "True"',
+    '.SetRobustSMatrixSweepMode "True"',
+    '.SetRobustSMatrixSweepModeGerm "0"',
+    '.SetRobustSMatrixSweepModeMaxPass "20"',
+    '.SetRobustSMatrixSweepModeMaxIter "10"',
+    '.SetRobustSMatrixSweepModeConvergence "1e-3"',
+    '.SetRobustSMatrixSweepModeThreshold "1e-6"',
+    '.SweepMinimumSamples "3"',
+    '.SweepConsiderAll "False"',
+    '.SweepConsiderProp "True"',
+    '.SweepConsiderEvan "True"',
+    '.SweepMinFreqScale "1.0"',
+    '.SweepWeightEvanescent "1.0"',
+    '.UseDoublePrecision "True"',
+    '.MixedOrderSweep "False"',
+    '.SetUseDoublePrecision "True"',
+    '.SetUseMixedOrder "False"',
+    '.SetPreconditionerAccuracy "0.15"',
+    '.UseIEGroundPlane "False"',
+    '.SetUseIEGroundPlane "False"',
+    '.UseRobustSMatrixSweepMode "True"',
+    '.SetRobustSMatrixSweepMode "True"',
+    '.SetRobustSMatrixSweepModeGerm "0"',
+    '.SetRobustSMatrixSweepModeMaxPass "20"',
+    '.SetRobustSMatrixSweepModeMaxIter "10"',
+    '.SetRobustSMatrixSweepModeConvergence "1e-3"',
+    '.SetRobustSMatrixSweepModeThreshold "1e-6"',
+    'End With'
+]
+sCommand = line_break.join(sCommand)
+modeler.add_to_history('define FDSolver settings', sCommand)
+
+# Save the project again
+print("Saving the project...")
+mws.save(project_path)
+
+# Print a modeling summary
+print("\n=== Modeling Summary ===")
+print("1. A double-layer metal topology was created")
+print(f"2. Unit-cell period: {p} mm")
+print(f"3. Substrate thickness: {h1} mm, material: F4B")
+print(f"4. Metal thickness: {t} mm, material: PEC")
+print(f"5. Lower metal size: {w} mm × {w} mm")
+print(f"6. Upper metal size: {wc} mm × {wc} mm")
+print(f"7. Working frequency: {freq_range[0]}-{freq_range[1]} GHz")
+print("8. Boundary conditions: periodic in X/Y, open in Z")
+print("9. Port setup: Floquet ports in the Zmin/Zmax directions")
+print(f"10. Project saved to: {project_path}")
+print("\nModel construction completed. You can further adjust parameters or run simulations in CST Studio Suite.")
+
+# Keep the CST process alive
+print("\nThe CST process remains open. Please close CST manually when you are done.")
+input("Press Enter to exit the script while keeping CST open...")
+
+# Optional cleanup if you want to close resources
+# mws.close()
+# cst.close()

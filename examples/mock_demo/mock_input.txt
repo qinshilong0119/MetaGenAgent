@@ -1,0 +1,2 @@
+This is a local mock input for runtime acceptance testing.
+
